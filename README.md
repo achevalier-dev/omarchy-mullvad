@@ -42,7 +42,9 @@ The bar widget, as an Omarchy shell plugin:
 omarchy plugin add https://github.com/achevalier-dev/omarchy-mullvad.git --enable
 ```
 
-Then the menu rows and the CLI helper:
+The bar widget calls its bundled CLI helper directly, so its buttons work as
+soon as the plugin is enabled. To also install the searchable Omarchy menu rows
+and a `mullvad-menu` command on your `PATH`, run:
 
 ```bash
 ~/.config/omarchy/plugins/io.github.achevalier-dev.mullvad/install.sh
@@ -50,7 +52,8 @@ Then the menu rows and the CLI helper:
 
 `install.sh` symlinks `bin/mullvad-menu` into `~/.local/bin` and merges the menu
 rows into `~/.config/omarchy/extensions/omarchy-menu.jsonc`, backing the file up
-first. It is safe to re-run — the block is replaced, never duplicated.
+first. It is optional for the bar widget and safe to re-run — the block is
+replaced, never duplicated.
 
 Menu rows and CLI without the bar widget: clone anywhere and run `./install.sh`.
 
@@ -65,11 +68,13 @@ Menu rows and CLI without the bar widget: clone anywhere and run `./install.sh`.
 State comes from a single long-lived `mullvad status -j listen`, which emits one
 JSON line per change — the widget never polls.
 
-Every action goes through `bin/mullvad-menu`, which waits for the daemon to
-*agree* before it reports. `mullvad connect` returns while the tunnel is still
-being built and `mullvad tunnel set …` returns before the value is stored, so
-the helper waits for the transition to start, then to finish, and reads settings
-back until they match. A switch only moves once the change actually took.
+Every action goes through the bundled `bin/mullvad-menu` directly, without
+depending on a separate install step or `PATH` symlink. The helper waits for the
+daemon to *agree* before it reports. `mullvad connect` returns while the tunnel
+is still being built and `mullvad tunnel set …` returns before the value is
+stored, so the helper waits for the transition to start, then to finish, and
+reads settings back until they match. A switch only moves once the change
+actually took.
 
 `mullvad-menu` is usable on its own:
 

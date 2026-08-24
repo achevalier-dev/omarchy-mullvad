@@ -35,6 +35,10 @@ Panel {
   readonly property bool showLocation: setting("showLocation", true) === true
   property string pendingKey: ""
   readonly property bool busy: actionProc.running || inFlight
+  // The helper ships with the plugin. Resolve it relative to this QML file so
+  // panel actions do not depend on install.sh having added a PATH symlink.
+  readonly property string helperPath: decodeURIComponent(
+    Qt.resolvedUrl("bin/mullvad-menu").toString().replace(/^file:\/\//, ""))
 
   readonly property color foreground: bar ? bar.foreground : Color.foreground
   readonly property color dim: Qt.darker(foreground, 1.55)
@@ -104,37 +108,35 @@ Panel {
     return value === "on" || value === "allow" || value === "enabled" || value === "true"
   }
 
-  function commandFor(key) {
+  function actionFor(key) {
     switch (key) {
-    case "power": return "mullvad-menu toggle"
-    case "reconnect": return "mullvad-menu reconnect"
-    case "status": return "mullvad-menu status"
-    case "lockdown": return "mullvad-menu toggle-lockdown"
-    case "autoconnect": return "mullvad-menu toggle-autoconnect"
-    case "lan": return "mullvad-menu toggle-lan"
-    case "multihop": return "mullvad-menu toggle-multihop"
-    case "daita": return "mullvad-menu toggle-daita"
-    case "quantum": return "mullvad-menu toggle-quantum"
-    case "login": return "mullvad-menu login"
-    case "logout": return "mullvad-menu logout"
-    case "devices": return "mullvad-menu devices"
+    case "power": return "toggle"
+    case "reconnect": return "reconnect"
+    case "location": return "country"
+    case "status": return "status"
+    case "lockdown": return "toggle-lockdown"
+    case "autoconnect": return "toggle-autoconnect"
+    case "lan": return "toggle-lan"
+    case "multihop": return "toggle-multihop"
+    case "daita": return "toggle-daita"
+    case "quantum": return "toggle-quantum"
+    case "login": return "login"
+    case "logout": return "logout"
+    case "devices": return "devices"
     }
     return ""
   }
 
   function activate(key) {
-    // The relay pickers are the menu's job — it already draws them, and it is
-    // one keystroke away from everything else the menu offers.
+    // Pickers and account terminals must not compete with the open panel.
     if (key === "location" || key === "login" || key === "logout" || key === "devices") {
       close()
-      if (bar) bar.run(key === "location" ? "omarchy-menu summon mullvad.location" : commandFor(key))
-      return
     }
 
-    var command = commandFor(key)
-    if (!command || actionProc.running) return
+    var action = actionFor(key)
+    if (!action || actionProc.running) return
     root.pendingKey = key
-    actionProc.command = ["bash", "-lc", command]
+    actionProc.command = [root.helperPath, action]
     actionProc.running = true
   }
 
